@@ -138,8 +138,9 @@ Canvas::Canvas (AmbarProcessor& p) : proc (p)
         for (int i = 0; i < names.size(); ++i) m.addItem (i + 1, names[i], true, names[i] == proc.presetName);
         m.addSeparator();
         m.addItem (1000, "Guardar preset...");
+        juce::Component::SafePointer<Canvas> safe (this);   // MSVC rejects this as an init-capture in nested lambdas
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (R (497, 22, 306, 42))),
-                         [safe = SafePointer<Canvas> (this)] (int id)
+                         [safe] (int id)
                          {
                              if (safe == nullptr || id == 0) return;
                              if (id == 1000) safe->askPresetName(); else safe->proc.loadPreset (id - 1);
@@ -155,8 +156,9 @@ Canvas::Canvas (AmbarProcessor& p) : proc (p)
     {
         juce::PopupMenu m;
         for (int v : { 50, 75, 100, 125, 150 }) m.addItem (v, juce::String (v) + "%", true, v == proc.uiScale);
+        juce::Component::SafePointer<Canvas> safe (this);   // MSVC rejects this as an init-capture in nested lambdas
         m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (R (1233, 24, 133, 38))),
-                         [safe = SafePointer<Canvas> (this)] (int v) { if (safe != nullptr && v > 0 && safe->onScale) safe->onScale (v); });
+                         [safe] (int v) { if (safe != nullptr && v > 0 && safe->onScale) safe->onScale (v); });
     });
     hit ({ 1398, 22, 79, 42 }, [this] { set ("bypass", value ("bypass") > 0.5f ? 0.0f : 1.0f); });
     hit ({ 1481, 22, 42, 42 }, [this] { set ("power", value ("power") > 0.5f ? 0.0f : 1.0f); });
@@ -228,8 +230,9 @@ void Canvas::menu (const juce::String& id, R area)
     auto* c = dynamic_cast<juce::AudioParameterChoice*> (proc.apvts.getParameter (id));
     juce::PopupMenu m;
     for (int i = 0; i < c->choices.size(); ++i) m.addItem (i + 1, c->choices[i], true, i == c->getIndex());
+    juce::Component::SafePointer<Canvas> safe (this);   // MSVC rejects this as an init-capture in nested lambdas
     m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (area)),
-                     [safe = SafePointer<Canvas> (this), id] (int r) { if (safe != nullptr && r > 0) safe->set (id, (float) (r - 1)); });
+                     [safe, id] (int r) { if (safe != nullptr && r > 0) safe->set (id, (float) (r - 1)); });
 }
 
 void Canvas::mainMenu()
@@ -242,8 +245,9 @@ void Canvas::mainMenu()
     m.addSubMenu ("Detector", det);
     m.addSubMenu ("Knee", knee);
     m.addItem (1, "Guardar preset...");
+    juce::Component::SafePointer<Canvas> safe (this);   // MSVC rejects this as an init-capture in nested lambdas
     m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (R (14, 22, 44, 42))),
-                     [safe = SafePointer<Canvas> (this)] (int id)
+                     [safe] (int id)
                      {
                          if (safe == nullptr) return;
                          if (id == 1) safe->askPresetName();
@@ -261,7 +265,8 @@ void Canvas::askPresetName()
     dialog->setLookAndFeel (&look);
     addAndMakeVisible (*dialog);
     dialog->setCentrePosition (768, 512);
-    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe = SafePointer<Canvas> (this)] (int r)
+    juce::Component::SafePointer<Canvas> safe (this);   // MSVC rejects this as an init-capture in nested lambdas
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int r)
     {
         if (safe == nullptr || safe->dialog == nullptr) return;
         if (r == 1) safe->proc.savePreset (safe->dialog->getTextEditorContents ("name"));
